@@ -1,7 +1,13 @@
 from fastapi import FastAPI
-
+from fastapi import HTTPException
+from pydantic import BaseModel
 app = FastAPI()
 
+class UserUpdate(BaseModel):
+    name: str
+    username: str
+    email: str
+  
 users=[
   {
     "id": 1,
@@ -242,7 +248,7 @@ def read_root():
 
 @app.get("/users")
 def read_users():
- return {"users": users}
+    return {"users": users}
 
 @app.get ("/user/{user_id}")
 def read_user(user_id: int):
@@ -250,7 +256,30 @@ def read_user(user_id: int):
   if user["id"]==user_id:
     return {"user": user}
 
+ raise HTTPException(
+   status_code=404,
+   detail="User not found"
+ )
 
+@app.put("/user/{user_id}")
+def update_user(user_id: int, updated_user: UserUpdate):
+
+    for existing_user in users:
+        if existing_user["id"] == user_id:
+            existing_user["name"] = updated_user.name
+            existing_user["username"] = updated_user.username
+            existing_user["email"] = updated_user.email
+
+            return {
+                "message": "User updated successfully",
+                "user": existing_user
+            }
+
+    raise HTTPException(
+        status_code=404,
+        detail="User not found"
+    )
+  
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
